@@ -14,6 +14,10 @@ import static processing.core.PConstants.LEFT;
 import racecontrol.Main;
 import racecontrol.gui.app.logging.LoggingPanel;
 import racecontrol.gui.app.racecontrol.RaceControlController;
+import racecontrol.gui.app.championship.ChampionshipController;
+import racecontrol.client.extension.championship.ChampionshipChangedEvent;
+import racecontrol.client.extension.championship.ChampionshipExtension;
+import racecontrol.gui.app.Menu.MenuItem;
 import racecontrol.client.AccConnection;
 import racecontrol.client.events.ConnectionClosedEvent;
 import racecontrol.client.events.ConnectionOpenedEvent;
@@ -60,6 +64,8 @@ public class AppController
      * Placeholder panel for a detached page.
      */
     private final DetachedPlaceholderPanel detachedPlaceholderPanel = new DetachedPlaceholderPanel();
+    private RaceControlController raceControlController;
+    private ChampionshipController championshipController;
 
     public AppController() {
         EventBus.register(this);
@@ -70,7 +76,10 @@ public class AppController
     private void setupMenu() {
         List<PageController> pageControllers = new ArrayList<>();
         pageControllers.add(liveTimingController);
-        pageControllers.add(new RaceControlController());
+        raceControlController = new RaceControlController();
+        pageControllers.add(raceControlController);
+        championshipController = new ChampionshipController();
+        pageControllers.add(championshipController);
         if (SHOW_DEBUG
                 || PersistantConfig.get(ENABLE_EXPERIMENTAL_FEATURES)) {
             pageControllers.add(new AutobroadcastController());
@@ -93,6 +102,12 @@ public class AppController
 
         // set menu items
         for (var page : pageControllers) {
+            if (page == championshipController
+                    && !ChampionshipExtension.getInstance().showPage()) {
+                // menu item is added later if the page is enabled.
+                page.getMenuItem().setClickAction(button -> menuItemClicked(page, button));
+                continue;
+            }
             appPanel.menu.addMenuItem(page.getMenuItem());
             page.getMenuItem().setClickAction(button -> menuItemClicked(page, button));
         }
@@ -149,9 +164,30 @@ public class AppController
         });
     }
 
+    /**
+     * Shows or hides the championship page in the menu.
+     */
+    private void updateChampionshipMenuItem() {
+        boolean show = ChampionshipExtension.getInstance().showPage();
+        MenuItem item = championshipController.getMenuItem();
+        if (show && !appPanel.menu.hasMenuItem(item)) {
+            appPanel.menu.addMenuItemAfter(raceControlController.getMenuItem(), item);
+        } else if (!show && appPanel.menu.hasMenuItem(item)) {
+            if (appPanel.menu.getSelectedItem() == item) {
+                appPanel.setActivePage(settingsPage);
+                appPanel.menu.setSelectedMenuItem(settingsPage.getMenuItem());
+                appPanel.updateComponents();
+            }
+            appPanel.menu.removeMenuItem(item);
+        }
+        appPanel.invalidate();
+    }
+
     @Override
     public void onEvent(Event e) {
-        if (e instanceof RealtimeUpdateEvent) {
+        if (e instanceof ChampionshipChangedEvent) {
+            RaceControlApplet.runLater(this::updateChampionshipMenuItem);
+        } else if (e instanceof RealtimeUpdateEvent) {
             RaceControlApplet.runLater(() -> {
                 appPanel.header.invalidate();
             });

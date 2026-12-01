@@ -5,6 +5,7 @@
  */
 package racecontrol.gui.app.livetiming.timing;
 
+import racecontrol.client.extension.championship.ChampionshipChangedEvent;
 import java.util.ArrayList;
 import java.util.List;
 import racecontrol.gui.app.livetiming.timing.tablemodels.LiveTimingTableModel;
@@ -91,6 +92,13 @@ public class LiveTimingTableController
     public void onEvent(Event e) {
         if (e instanceof RealtimeUpdateEvent) {
             RaceControlApplet.runLater(() -> {
+                updateTableModel();
+            });
+        } else if (e instanceof ChampionshipChangedEvent) {
+            // championship columns may have been added or removed.
+            RaceControlApplet.runLater(() -> {
+                table.setTableModel(model);
+                table.invalidate();
                 updateTableModel();
             });
         }

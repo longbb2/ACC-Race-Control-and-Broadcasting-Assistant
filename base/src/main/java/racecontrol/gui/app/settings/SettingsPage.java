@@ -5,6 +5,7 @@
  */
 package racecontrol.gui.app.settings;
 
+import racecontrol.gui.app.championship.ChampionshipSettingsPanel;
 import racecontrol.utility.Version;
 import racecontrol.gui.LookAndFeel;
 import static racecontrol.gui.LookAndFeel.COLOR_GRAY;
@@ -51,6 +52,12 @@ public class SettingsPage
      * Controller for the connection panel.
      */
     private final ConnectionController connectionController = new ConnectionController();
+    private final ChampionshipSettingsPanel championshipPanel = new ChampionshipSettingsPanel();
+    private final LPScrollPanel championshipScrollPanel = new LPScrollPanel();
+    /**
+     * x position where the changelog column starts.
+     */
+    private static final float CHANGELOG_X = 425 + ChampionshipSettingsPanel.WIDTH + 15;
 
     public SettingsPage() {
         setName("CONFIGURATION");
@@ -66,6 +73,7 @@ public class SettingsPage
         applet.rect(0, 0, getWidth(), getHeight());
         applet.stroke(COLOR_GRAY);
         applet.line(420, 10, 420, getHeight() - 20);
+        applet.line(CHANGELOG_X - 5, 10, CHANGELOG_X - 5, getHeight() - 20);
         applet.noStroke();
     }
 
@@ -86,6 +94,9 @@ public class SettingsPage
         addComponent(changelogLabel);
 
         addComponent(connectionController.getPanel());
+        championshipScrollPanel.setComponent(championshipPanel);
+        championshipScrollPanel.setScrollbarOnRight(true);
+        addComponent(championshipScrollPanel);
     }
 
     @Override
@@ -95,9 +106,11 @@ public class SettingsPage
                 getHeight() - LINE_HEIGHT * 2 + (LINE_HEIGHT - TEXT_SIZE) / 2);
         versionLabel.setPosition(20, getHeight() - LINE_HEIGHT);
 
-        changelogLabel.setPosition(435, 0);
-        changeLogScrollPanel.setPosition(425, LINE_HEIGHT + 10);
-        changeLogScrollPanel.setSize(w - 425, h - LINE_HEIGHT - 30);
+        championshipScrollPanel.setPosition(425, 0);
+        championshipScrollPanel.setSize(ChampionshipSettingsPanel.WIDTH + 10, h - 10);
+        changelogLabel.setPosition(CHANGELOG_X + 10, 0);
+        changeLogScrollPanel.setPosition(CHANGELOG_X, LINE_HEIGHT + 10);
+        changeLogScrollPanel.setSize(w - CHANGELOG_X, h - LINE_HEIGHT - 30);
 
         connectionController.getPanel().setPosition(0, 0);
     }

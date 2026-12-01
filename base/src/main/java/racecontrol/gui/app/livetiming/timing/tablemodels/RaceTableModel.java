@@ -5,6 +5,7 @@
  */
 package racecontrol.gui.app.livetiming.timing.tablemodels;
 
+import racecontrol.gui.app.championship.ChampionshipColumns;
 import static java.util.stream.Collectors.toList;
 import racecontrol.gui.lpui.table.LPTableColumn;
 import static processing.core.PConstants.RIGHT;
@@ -28,7 +29,7 @@ public class RaceTableModel
 
     @Override
     public LPTableColumn[] getColumns() {
-        return new LPTableColumn[]{
+        return ChampionshipColumns.appendIfEnabled(new LPTableColumn[]{
             new PositionColumn(),
             new NameColumn(),
             new ConstructorColumn(),
@@ -49,7 +50,7 @@ public class RaceTableModel
             new LastLaptime(),
             new BestLaptime(),
             new LapCount()
-        };
+        });
     }
 
     @Override

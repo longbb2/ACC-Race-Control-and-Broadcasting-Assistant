@@ -65,8 +65,16 @@ public class LookAndFeel {
         PFont fontMedium;
         PFont fontRegular;
         try {
-            fontMedium = base.createFont("data/font/Heebo-SemiBold.ttf", TEXT_SIZE, true);
-            fontRegular = base.createFont("data/font/Heebo-Regular.ttf", TEXT_SIZE, true);
+            // Prefer the Roboto based fonts which support Vietnamese and
+            // other accented characters. Fall back to Heebo if missing.
+            String medium = "data/font/RaceControlRoboto-SemiBold.ttf";
+            String regular = "data/font/RaceControlRoboto-Regular.ttf";
+            if (!new java.io.File(medium).exists() || !new java.io.File(regular).exists()) {
+                medium = "data/font/Heebo-SemiBold.ttf";
+                regular = "data/font/Heebo-Regular.ttf";
+            }
+            fontMedium = base.createFont(medium, TEXT_SIZE, true);
+            fontRegular = base.createFont(regular, TEXT_SIZE, true);
         } catch (Exception e) {
             LOG.log(Level.WARNING, "Font not found.", e);
             fontMedium = base.createFont("Arial", TEXT_SIZE, true);

@@ -45,4 +45,12 @@ public interface PersistantConfigKeys {
     public Key<Boolean> CONTACT_CONFIG_HINT_SPIN = new Key<>(Boolean.class, true, "contactConfigHintSpin");
     public Key<Boolean> CONTACT_CONFIG_HINT_INVALID = new Key<>(Boolean.class, true, "contactConfigHintInvalid");
 
+    public Key<String> CHAMPIONSHIP_POINTS_FILE = new Key<>(String.class, "", "championshipPointsFile");
+    public Key<String> CHAMPIONSHIP_CLASS_FILES = new Key<>(String.class, "", "championshipClassFiles");
+    public Key<String> CHAMPIONSHIP_POLE_OVERRIDES = new Key<>(String.class, "", "championshipPoleOverrides");
+    public Key<Boolean> CHAMPIONSHIP_SHOW_COLUMNS = new Key<>(Boolean.class, true, "championshipShowColumns");
+    public Key<Boolean> CHAMPIONSHIP_SHOW_PAGE = new Key<>(Boolean.class, true, "championshipShowPage");
+    public Key<Boolean> CHAMPIONSHIP_BONUS_FASTEST_LAP = new Key<>(Boolean.class, true, "championshipBonusFastestLap");
+    public Key<Boolean> CHAMPIONSHIP_BONUS_POLE = new Key<>(Boolean.class, true, "championshipBonusPole");
+    public Key<Boolean> CHAMPIONSHIP_BONUS_MOST_OVERTAKES = new Key<>(Boolean.class, true, "championshipBonusMostOvertakes");
 }

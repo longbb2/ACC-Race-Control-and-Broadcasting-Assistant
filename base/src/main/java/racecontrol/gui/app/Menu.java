@@ -230,6 +230,27 @@ public class Menu
         items.add(item);
     }
 
+    /**
+     * Adds a menu item directly after another item. Appends it if the other
+     * item is not in the menu.
+     */
+    public void addMenuItemAfter(MenuItem after, MenuItem item) {
+        if (items.contains(item)) {
+            return;
+        }
+        int index = items.indexOf(after);
+        if (index < 0) {
+            items.add(item);
+        } else {
+            items.add(index + 1, item);
+        }
+        invalidate();
+    }
+
+    public boolean hasMenuItem(MenuItem item) {
+        return items.contains(item) || itemsBottom.contains(item);
+    }
+
     public void addMenuItemBottom(MenuItem item) {
         itemsBottom.add(item);
     }
