@@ -6,6 +6,13 @@ aimed at commentators. Based on ACC Race Control by Leonard Schüngel.
 Changes:
 * New name, yellow colour scheme and splash screen.
 * Net order / Track order selector at the top of Live Timing. Track order lists cars as they are on track, marks lapped cars (-1L) and shows the gap to the car physically ahead.
+* Catch predictor: Pace (average of the last 3 clean laps), Trend (seconds per
+  lap gained or lost on the car ahead) and Catch (lap on which the car gets
+  within the striking distance, "in range", or "no catch" before the finish)
+  columns in the race table. Only shown when the trend is steady. The striking
+  distance (default 1.0 s) and the columns can be set in Settings > Race analysis.
+* Race Feed page: running list of on track overtakes with car number and driver
+  name. Position changes from pit stops are left out.
 * Championship projection: shows the points every driver would get if the race
   finished now, projected totals and championship positions, in the live
   timing and on a Championship page. Standings and points are imported from

@@ -14,6 +14,7 @@ import static processing.core.PConstants.LEFT;
 import racecontrol.Main;
 import racecontrol.gui.app.logging.LoggingPanel;
 import racecontrol.gui.app.racecontrol.RaceControlController;
+import racecontrol.gui.app.analysis.FeedController;
 import racecontrol.gui.app.championship.ChampionshipController;
 import racecontrol.client.extension.championship.ChampionshipChangedEvent;
 import racecontrol.client.extension.championship.ChampionshipExtension;
@@ -80,6 +81,7 @@ public class AppController
         pageControllers.add(raceControlController);
         championshipController = new ChampionshipController();
         pageControllers.add(championshipController);
+        pageControllers.add(new FeedController());
         if (SHOW_DEBUG
                 || PersistantConfig.get(ENABLE_EXPERIMENTAL_FEATURES)) {
             pageControllers.add(new AutobroadcastController());

@@ -157,7 +157,7 @@ public class LapTimeExtension extends ClientExtension {
         UILogger.log(message);
         LOG.info(message);
 
-        EventBus.publish(new LapCompletedEvent(car, lap.getLapTimeMS()));
+        EventBus.publish(new LapCompletedEvent(car, lap.getLapTimeMS(), lap));
     }
 
     private void printLapToFile() {

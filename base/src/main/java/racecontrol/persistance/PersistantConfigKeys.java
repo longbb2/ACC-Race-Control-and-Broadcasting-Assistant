@@ -54,4 +54,6 @@ public interface PersistantConfigKeys {
     public Key<Boolean> CHAMPIONSHIP_BONUS_POLE = new Key<>(Boolean.class, true, "championshipBonusPole");
     public Key<Boolean> CHAMPIONSHIP_BONUS_MOST_OVERTAKES = new Key<>(Boolean.class, true, "championshipBonusMostOvertakes");
     public Key<Boolean> LIVE_TIMING_TRACK_ORDER = new Key<>(Boolean.class, false, "liveTimingTrackOrder");
+    public Key<Boolean> ANALYSIS_SHOW_COLUMNS = new Key<>(Boolean.class, true, "analysisShowColumns");
+    public Key<String> ANALYSIS_STRIKING_DISTANCE = new Key<>(String.class, "1.0", "analysisStrikingDistance");
 }

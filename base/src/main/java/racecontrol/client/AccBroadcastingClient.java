@@ -16,6 +16,7 @@ import racecontrol.Main;
 import racecontrol.client.events.ConnectionClosedEvent;
 import racecontrol.client.extension.autobroadcast.AutobroadcastExtension;
 import racecontrol.client.extension.championship.ChampionshipExtension;
+import racecontrol.client.extension.analysis.RaceAnalysisExtension;
 import racecontrol.client.extension.contact.ContactExtension;
 import racecontrol.client.extension.dangerdetection.DangerDetectionExtension;
 import racecontrol.client.extension.googlesheetsapi.GoogleSheetsAPIExtension;
@@ -111,6 +112,7 @@ public class AccBroadcastingClient
         extensions.add(RaceEventExtension.get());
         extensions.add(AutobroadcastExtension.getInstance());
         extensions.add(ChampionshipExtension.getInstance());
+        extensions.add(RaceAnalysisExtension.getInstance());
 
         // add extension from modules.
         Main.getModules().forEach(module -> {

@@ -5,6 +5,7 @@
  */
 package racecontrol.gui.app.settings;
 
+import racecontrol.gui.app.analysis.AnalysisSettingsPanel;
 import racecontrol.gui.app.championship.ChampionshipSettingsPanel;
 import racecontrol.utility.Version;
 import racecontrol.gui.LookAndFeel;
@@ -54,6 +55,7 @@ public class SettingsPage
     private final ConnectionController connectionController = new ConnectionController();
     private final ChampionshipSettingsPanel championshipPanel = new ChampionshipSettingsPanel();
     private final LPScrollPanel championshipScrollPanel = new LPScrollPanel();
+    private final AnalysisSettingsPanel analysisPanel = new AnalysisSettingsPanel();
     /**
      * x position where the changelog column starts.
      */
@@ -97,6 +99,7 @@ public class SettingsPage
         championshipScrollPanel.setComponent(championshipPanel);
         championshipScrollPanel.setScrollbarOnRight(true);
         addComponent(championshipScrollPanel);
+        addComponent(analysisPanel);
     }
 
     @Override
@@ -113,6 +116,7 @@ public class SettingsPage
         changeLogScrollPanel.setSize(w - CHANGELOG_X, h - LINE_HEIGHT - 30);
 
         connectionController.getPanel().setPosition(0, 0);
+        analysisPanel.setPosition(10, 420);
     }
 
     @Override

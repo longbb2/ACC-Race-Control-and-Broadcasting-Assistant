@@ -17,6 +17,7 @@ import static racecontrol.gui.LookAndFeel.COLOR_WHITE;
 import racecontrol.gui.app.livetiming.timing.TrackOrder;
 import racecontrol.gui.lpui.table.LPTable;
 import racecontrol.utility.TimeUtils;
+import racecontrol.gui.app.analysis.AnalysisColumns;
 import racecontrol.gui.app.championship.ChampionshipColumns;
 import static java.util.stream.Collectors.toList;
 import racecontrol.gui.lpui.table.LPTableColumn;
@@ -50,15 +51,16 @@ public class RaceTableModel
         columns.add(new PitFlagColumn());
         columns.add(new OvertakeIndicator());
         if (track) {
-            columns.add(new LPTableColumn("Lap")
-                    .setMinWidth(60)
-                    .setMaxWidth(60)
+            columns.add(new LPTableColumn("Down")
+                    .setMinWidth(75)
+                    .setMaxWidth(75)
                     .setPriority(5)
                     .setCellRenderer(this::lapsDownRenderer));
         }
         columns.add(new LPTableColumn(track ? "Gap ahead" : "Gap")
-                .setMinWidth(100)
-                .setMaxWidth(100)
+                .setMinWidth(track ? 125 : 100)
+                .setMaxWidth(track ? 125 : 100)
+                .setPriority(10)
                 .setTextAlign(RIGHT)
                 .setCellRenderer(track
                         ? this::trackGapRenderer
@@ -66,13 +68,16 @@ public class RaceTableModel
         columns.add(new LPTableColumn("To Leader")
                 .setMinWidth(100)
                 .setMaxWidth(150)
+                .setPriority(10)
                 .setTextAlign(RIGHT)
                 .setCellRenderer((applet, context) -> gapToLeaderRenderer(applet, context)));
         columns.add(new CurrentLaptime());
         columns.add(new LastLaptime());
         columns.add(new BestLaptime());
         columns.add(new LapCount());
-        return ChampionshipColumns.appendIfEnabled(columns.toArray(new LPTableColumn[0]));
+        LPTableColumn[] base = AnalysisColumns.appendIfEnabled(
+                columns.toArray(new LPTableColumn[0]), () -> entries);
+        return ChampionshipColumns.appendIfEnabled(base);
     }
 
     /**
