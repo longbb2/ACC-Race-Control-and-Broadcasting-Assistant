@@ -299,8 +299,11 @@ public class ChampionshipProjection {
 
     private static int[] countBack(DriverProjection p, PointsSystem points) {
         int[] counts = new int[COUNT_BACK_DEPTH];
-        for (int racePts : p.driver.raceResults) {
-            int pos = points.estimatePosition(racePts);
+        for (int i = 0; i < p.driver.raceResults.size(); i++) {
+            int pos = i < p.driver.racePositions.size() ? p.driver.racePositions.get(i) : 0;
+            if (pos <= 0) {
+                pos = points.estimatePosition(p.driver.raceResults.get(i));
+            }
             if (pos > 0 && pos <= COUNT_BACK_DEPTH) {
                 counts[pos - 1]++;
             }

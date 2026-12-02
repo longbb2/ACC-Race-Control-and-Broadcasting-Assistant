@@ -46,6 +46,7 @@ public interface PersistantConfigKeys {
     public Key<Boolean> CONTACT_CONFIG_HINT_INVALID = new Key<>(Boolean.class, true, "contactConfigHintInvalid");
 
     public Key<String> CHAMPIONSHIP_POINTS_FILE = new Key<>(String.class, "", "championshipPointsFile");
+    public Key<String> CHAMPIONSHIP_SEASON_FILE = new Key<>(String.class, "", "championshipSeasonFile");
     public Key<String> CHAMPIONSHIP_CLASS_FILES = new Key<>(String.class, "", "championshipClassFiles");
     public Key<String> CHAMPIONSHIP_POLE_OVERRIDES = new Key<>(String.class, "", "championshipPoleOverrides");
     public Key<Boolean> CHAMPIONSHIP_SHOW_COLUMNS = new Key<>(Boolean.class, true, "championshipShowColumns");

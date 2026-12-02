@@ -13,6 +13,17 @@ Changes:
   distance (default 1.0 s) and the columns can be set in Settings > Race analysis.
 * Race Feed page: running list of on track overtakes with car number and driver
   name. Position changes from pit stops are left out.
+* Season file: one Excel workbook (Season, Points, Drivers, Results, Standings
+  and a summary sheet per round) replaces the separate points and standings
+  files. Open it before a race; after the flag press Save race to add the race
+  as a new round, with a summary sheet. Totals are calculated from the Results
+  sheet and Adjustment column. "New season file" writes a template and
+  "Convert old files" turns the files you use now into a season file.
+* Driver notes: click a driver on the Championship page, type a note and press
+  Save note. Notes are kept in the Drivers sheet and shown on the Championship
+  page and (when there is room) in Live Timing.
+* Race summary tab on the Championship page: results, fastest lap, biggest
+  gainers and the championship after the round.
 * Championship projection: shows the points every driver would get if the race
   finished now, projected totals and championship positions, in the live
   timing and on a Championship page. Standings and points are imported from

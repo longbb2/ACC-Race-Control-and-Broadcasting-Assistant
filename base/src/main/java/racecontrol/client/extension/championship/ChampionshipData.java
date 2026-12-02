@@ -43,9 +43,28 @@ public class ChampionshipData {
          * Position in the standings file. Used as the final tie break.
          */
         public final int fileOrder;
+        /**
+         * Short name (three letters), team and the notes kept for the driver.
+         * Empty if not known.
+         */
+        public final String shortName;
+        public final String team;
+        public final String notes;
+        /**
+         * Class position in each previous race, 0 if unknown. Same order as
+         * raceResults. Used for tie breaks when known.
+         */
+        public final List<Integer> racePositions;
 
         public Driver(String className, int carNumber, String name, String carName,
                 int points, List<Integer> raceResults, int fileOrder) {
+            this(className, carNumber, name, carName, points, raceResults, fileOrder,
+                    "", "", "", new ArrayList<>());
+        }
+
+        public Driver(String className, int carNumber, String name, String carName,
+                int points, List<Integer> raceResults, int fileOrder,
+                String shortName, String team, String notes, List<Integer> racePositions) {
             this.className = className;
             this.carNumber = carNumber;
             this.name = name;
@@ -53,6 +72,17 @@ public class ChampionshipData {
             this.points = points;
             this.raceResults = Collections.unmodifiableList(raceResults);
             this.fileOrder = fileOrder;
+            this.shortName = shortName;
+            this.team = team;
+            this.notes = notes;
+            this.racePositions = Collections.unmodifiableList(racePositions);
+        }
+
+        /**
+         * Label for messages: car number and driver name.
+         */
+        public String label() {
+            return "#" + carNumber + " " + name;
         }
     }
 

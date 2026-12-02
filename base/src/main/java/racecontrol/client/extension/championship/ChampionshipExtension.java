@@ -7,8 +7,11 @@ package racecontrol.client.extension.championship;
 
 import java.io.File;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -35,6 +38,9 @@ import static racecontrol.persistance.PersistantConfigKeys.CHAMPIONSHIP_BONUS_PO
 import static racecontrol.persistance.PersistantConfigKeys.CHAMPIONSHIP_CLASS_FILES;
 import static racecontrol.persistance.PersistantConfigKeys.CHAMPIONSHIP_POINTS_FILE;
 import static racecontrol.persistance.PersistantConfigKeys.CHAMPIONSHIP_POLE_OVERRIDES;
+import static racecontrol.persistance.PersistantConfigKeys.CHAMPIONSHIP_SEASON_FILE;
+import racecontrol.client.extension.championship.ChampionshipProjection.DriverProjection;
+import racecontrol.client.extension.championship.SeasonWorkbook.ResultRow;
 import static racecontrol.persistance.PersistantConfigKeys.CHAMPIONSHIP_SHOW_COLUMNS;
 import static racecontrol.persistance.PersistantConfigKeys.CHAMPIONSHIP_SHOW_PAGE;
 
@@ -68,6 +74,21 @@ public class ChampionshipExtension
     }
 
     private PointsSystem pointsSystem = null;
+    /**
+     * Points system of the old points file, used to convert old files.
+     */
+    private PointsSystem legacyPoints = null;
+    private SeasonWorkbook season = null;
+    private List<ClassStandings> seasonClasses = new ArrayList<>();
+    private String seasonError = "";
+    private boolean seasonDirty = false;
+    /**
+     * Round that was saved during the current session. Its results are left
+     * out of the standings the projection starts from, so the projection does
+     * not count them twice.
+     */
+    private int liveRound = 0;
+    private List<List<String>> lastSummary = new ArrayList<>();
     private String pointsError = "";
     private final List<ClassSlot> slots = new ArrayList<>();
     private volatile Result result = Result.empty();
@@ -92,6 +113,12 @@ public class ChampionshipExtension
         if (e instanceof RealtimeUpdateEvent) {
             recalculate();
         } else if (e instanceof SessionChangedEvent) {
+            synchronized (this) {
+                if (liveRound != 0) {
+                    liveRound = 0;
+                    rebuildSeason();
+                }
+            }
             recalculate();
         }
     }
@@ -150,6 +177,9 @@ public class ChampionshipExtension
     }
 
     public synchronized List<ClassStandings> getLoadedClasses() {
+        if (season != null) {
+            return seasonClasses;
+        }
         return slots.stream()
                 .filter(s -> s.standings != null)
                 .map(s -> s.standings)
@@ -251,6 +281,7 @@ public class ChampionshipExtension
         synchronized (this) {
             loadPoints();
             slots.forEach(this::loadSlot);
+            loadSeason();
         }
         changed();
     }
@@ -281,6 +312,7 @@ public class ChampionshipExtension
                 loadSlot(slots.get(i));
             }
         }
+        loadSeason();
         recalculate();
     }
 
@@ -298,12 +330,14 @@ public class ChampionshipExtension
     private void loadPoints() {
         String path = PersistantConfig.get(CHAMPIONSHIP_POINTS_FILE);
         pointsSystem = null;
+        legacyPoints = null;
         pointsError = "";
         if (path.isEmpty()) {
             return;
         }
         try {
             pointsSystem = ChampionshipData.loadPointsSystem(new File(path));
+            legacyPoints = pointsSystem;
             LOG.info("Loaded championship points from " + path);
         } catch (IOException | RuntimeException ex) {
             pointsError = ex.getMessage() == null ? ex.toString() : ex.getMessage();
@@ -328,5 +362,417 @@ public class ChampionshipExtension
             s.error = ex.getMessage() == null ? ex.toString() : ex.getMessage();
             LOG.log(Level.WARNING, "Could not load standings file " + s.path, ex);
         }
+    }
+
+    // ------------------------------------------------------ season file
+    /**
+     * True if the data comes from a season file.
+     */
+    public synchronized boolean hasSeason() {
+        return season != null;
+    }
+
+    public synchronized SeasonWorkbook getSeason() {
+        return season;
+    }
+
+    public String getSeasonPath() {
+        return PersistantConfig.get(CHAMPIONSHIP_SEASON_FILE);
+    }
+
+    public synchronized String getSeasonError() {
+        return seasonError;
+    }
+
+    public synchronized boolean isSeasonDirty() {
+        return seasonDirty;
+    }
+
+    public synchronized List<List<String>> getLastSummary() {
+        return lastSummary;
+    }
+
+    /**
+     * Round number the next saved race gets.
+     */
+    public synchronized int suggestedRound() {
+        if (season == null) {
+            return 1;
+        }
+        return liveRound != 0 ? liveRound : season.lastRound() + 1;
+    }
+
+    /**
+     * Notes kept for a car number, empty if there are none.
+     */
+    public synchronized String getNotes(int carNumber) {
+        if (season == null) {
+            return "";
+        }
+        SeasonWorkbook.Entry e = season.find(carNumber);
+        return e == null ? "" : e.notes;
+    }
+
+    /**
+     * Name of the driver for a car number from the championship data, empty
+     * if unknown.
+     */
+    public synchronized String getDriverName(int carNumber) {
+        for (ClassStandings c : getLoadedClasses()) {
+            for (ChampionshipData.Driver d : c.drivers) {
+                if (d.carNumber == carNumber) {
+                    return d.name;
+                }
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Loads a season file and uses it as the source for the championship.
+     *
+     * @return error message or empty string.
+     */
+    public String setSeasonFile(String path) {
+        synchronized (this) {
+            PersistantConfig.put(CHAMPIONSHIP_SEASON_FILE, path == null ? "" : path);
+            liveRound = 0;
+            loadSeason();
+        }
+        changed();
+        return seasonError;
+    }
+
+    /**
+     * Stops using the season file and goes back to the separate files.
+     */
+    public void clearSeasonFile() {
+        setSeasonFile("");
+    }
+
+    private void loadSeason() {
+        season = null;
+        seasonClasses = new ArrayList<>();
+        seasonError = "";
+        seasonDirty = false;
+        String path = PersistantConfig.get(CHAMPIONSHIP_SEASON_FILE);
+        if (path.isEmpty()) {
+            pointsSystem = legacyPoints;
+            return;
+        }
+        try {
+            season = SeasonWorkbook.load(new File(path));
+            LOG.info("Loaded season file " + path);
+            if (!season.strikingDistance.isEmpty()) {
+                racecontrol.client.extension.analysis.RaceAnalysisExtension.getInstance()
+                        .setStrikingDistance(season.strikingDistance);
+            }
+            rebuildSeason();
+            int last = 0;
+            lastSummary = new ArrayList<>();
+            for (var e : season.summaries.entrySet()) {
+                Integer n = e.getKey().replaceAll("(?i)[^0-9]", "").isEmpty() ? null
+                        : Integer.valueOf(e.getKey().replaceAll("(?i)[^0-9]", ""));
+                if (n != null && n > last) {
+                    last = n;
+                    lastSummary = e.getValue();
+                }
+            }
+        } catch (IOException | RuntimeException ex) {
+            seasonError = ex.getMessage() == null ? ex.toString() : ex.getMessage();
+            LOG.log(Level.WARNING, "Could not load season file " + path, ex);
+            pointsSystem = legacyPoints;
+        }
+    }
+
+    /**
+     * Recalculates the standings and points from the season workbook.
+     */
+    private void rebuildSeason() {
+        if (season == null) {
+            return;
+        }
+        pointsSystem = season.pointsSystem();
+        if (liveRound != 0) {
+            SeasonWorkbook copy = new SeasonWorkbook();
+            copy.drivers.addAll(season.drivers);
+            copy.positionPoints.putAll(season.positionPoints);
+            copy.fastestLapPoints = season.fastestLapPoints;
+            copy.polePoints = season.polePoints;
+            copy.mostOvertakesPoints = season.mostOvertakesPoints;
+            for (ResultRow r : season.results) {
+                if (r.round != liveRound) {
+                    copy.results.add(r);
+                }
+            }
+            seasonClasses = copy.toStandings();
+        } else {
+            seasonClasses = season.toStandings();
+        }
+    }
+
+    /**
+     * Writes an empty season file to start a new season.
+     *
+     * @return error message or empty string.
+     */
+    public String createTemplate(File file) {
+        try {
+            SeasonWorkbook.template().save(file);
+        } catch (IOException | RuntimeException ex) {
+            return "Could not write " + file.getName() + ": " + messageOf(ex);
+        }
+        return setSeasonFile(file.getAbsolutePath());
+    }
+
+    /**
+     * Converts the separate points and standings files that are loaded now
+     * into a season file and switches to it.
+     *
+     * @return error message or empty string.
+     */
+    public String convertToSeason(File file) {
+        SeasonWorkbook wb;
+        synchronized (this) {
+            List<ClassStandings> classes = slots.stream()
+                    .filter(s -> s.standings != null)
+                    .map(s -> s.standings)
+                    .collect(Collectors.toList());
+            if (legacyPoints == null || classes.isEmpty()) {
+                return "Load a points file and at least one class standings file first.";
+            }
+            wb = SeasonWorkbook.fromLegacy(legacyPoints, classes);
+        }
+        try {
+            wb.save(file);
+        } catch (IOException | RuntimeException ex) {
+            return "Could not write " + file.getName() + ": " + messageOf(ex);
+        }
+        return setSeasonFile(file.getAbsolutePath());
+    }
+
+    /**
+     * Writes the season file.
+     *
+     * @return error message or empty string.
+     */
+    public String saveSeason() {
+        synchronized (this) {
+            if (season == null) {
+                return "No season file is loaded.";
+            }
+            try {
+                season.strikingDistance = String.valueOf(
+                        racecontrol.client.extension.analysis.RaceAnalysisExtension.getInstance()
+                                .strikingDistanceMs() / 1000.0);
+                season.save(new File(PersistantConfig.get(CHAMPIONSHIP_SEASON_FILE)));
+                seasonDirty = false;
+                return "";
+            } catch (IOException | RuntimeException ex) {
+                seasonDirty = true;
+                return "Could not save the season file (is it open in Excel?): " + messageOf(ex);
+            }
+        }
+    }
+
+    /**
+     * Sets the notes of a driver and saves the season file.
+     *
+     * @return error message or empty string.
+     */
+    public String setNotes(int carNumber, String notes) {
+        String error;
+        synchronized (this) {
+            if (season == null) {
+                return "No season file is loaded.";
+            }
+            SeasonWorkbook.Entry e = season.find(carNumber);
+            if (e == null) {
+                return "Car #" + carNumber + " is not in the season file.";
+            }
+            e.notes = notes == null ? "" : notes.trim();
+            seasonDirty = true;
+            rebuildSeason();
+            error = saveSeason();
+        }
+        changed();
+        return error;
+    }
+
+    private static String messageOf(Exception ex) {
+        return ex.getMessage() == null ? ex.toString() : ex.getMessage();
+    }
+
+    /**
+     * Adds the race that is in the session now to the season file as a round,
+     * with a summary, and saves the file. A round that exists is replaced.
+     *
+     * @return error message or empty string.
+     */
+    public String saveRace(int round) {
+        String error = saveRaceInternal(round);
+        changed();
+        return error;
+    }
+
+    private String saveRaceInternal(int round) {
+        synchronized (this) {
+            if (season == null) {
+                return "No season file is loaded.";
+            }
+            if (round < 1) {
+                return "The round number must be 1 or higher.";
+            }
+            Model model = getWritableModel();
+            if (model.currentSessionId.getType() != RACE) {
+                return "The session is not a race.";
+            }
+            if (result.classes.isEmpty()) {
+                return "There are no results to save yet.";
+            }
+            String track = model.trackInfo.getTrackName();
+            Map<Integer, Car> carsByNumber = new HashMap<>();
+            for (Car c : model.getCars()) {
+                if (c.connected) {
+                    carsByNumber.put(c.carNumber, c);
+                }
+            }
+            // standings before this race: without the round that is replaced.
+            SeasonWorkbook before = new SeasonWorkbook();
+            before.drivers.addAll(season.drivers);
+            before.positionPoints.putAll(season.positionPoints);
+            for (ResultRow r : season.results) {
+                if (r.round != round) {
+                    before.results.add(r);
+                }
+            }
+            List<ClassStandings> standingsBefore = before.toStandings();
+
+            List<ResultRow> rows = new ArrayList<>();
+            for (var cls : result.classes) {
+                for (DriverProjection p : cls.standings) {
+                    ResultRow r = new ResultRow();
+                    r.round = round;
+                    r.track = track;
+                    r.carNumber = p.driver.carNumber;
+                    r.className = cls.name;
+                    if (p.inSession) {
+                        Car car = carsByNumber.get(p.driver.carNumber);
+                        r.classPosition = p.classPosition;
+                        r.points = p.racePoints;
+                        r.bonusPoints = p.bonusPoints;
+                        r.bonuses = p.bonusLabel();
+                        r.status = car != null && car.isCheckeredFlag ? "Finished" : "DNF";
+                    } else {
+                        r.status = "DNS";
+                    }
+                    rows.add(r);
+                }
+            }
+            season.setRound(round, rows, null);
+            List<List<String>> summary = buildSummary(round, track, rows, standingsBefore,
+                    carsByNumber);
+            season.summaries.put(SeasonWorkbook.summaryName(round), summary);
+            lastSummary = summary;
+            liveRound = round;
+            rebuildSeason();
+            return saveSeason();
+        }
+    }
+
+    private List<List<String>> buildSummary(int round, String track, List<ResultRow> rows,
+            List<ClassStandings> before, Map<Integer, Car> cars) {
+        List<List<String>> s = new ArrayList<>();
+        s.add(row("Round " + round + " summary"));
+        s.add(row("Track", track));
+        s.add(row("Date", LocalDate.now().toString()));
+        s.add(row());
+        for (String cls : season.classNames()) {
+            s.add(row(cls + " race result"));
+            s.add(row("Pos", "Car no", "Driver", "Points", "Bonuses", "Status"));
+            List<ResultRow> ordered = new ArrayList<>(rows);
+            ordered.sort((a, b) -> Integer.compare(a.classPosition, b.classPosition));
+            for (ResultRow r : ordered) {
+                if (r.className.equals(cls) && r.classPosition > 0) {
+                    s.add(row(String.valueOf(r.classPosition), String.valueOf(r.carNumber),
+                            nameOf(r.carNumber), String.valueOf(r.score()), r.bonuses, r.status));
+                }
+            }
+            s.add(row());
+        }
+        // bonuses and the biggest gainers.
+        for (ResultRow r : rows) {
+            if (r.bonuses.contains("FL")) {
+                s.add(row("Fastest lap", "#" + r.carNumber + " " + nameOf(r.carNumber)));
+            }
+        }
+        for (ResultRow r : rows) {
+            if (r.bonuses.contains("OT")) {
+                Car c = cars.get(r.carNumber);
+                String gain = c != null && c.raceStartPosition > 0
+                        ? " (P" + c.raceStartPosition + " to P" + c.realtimePosition + ")" : "";
+                s.add(row("Most places gained", "#" + r.carNumber + " " + nameOf(r.carNumber) + gain));
+            }
+        }
+        List<Car> gainers = new ArrayList<>();
+        for (Car c : cars.values()) {
+            if (c.raceStartPosition > 0 && c.raceStartPosition - c.realtimePosition > 0
+                    && season.find(c.carNumber) != null) {
+                gainers.add(c);
+            }
+        }
+        gainers.sort((a, b) -> Integer.compare(b.raceStartPosition - b.realtimePosition,
+                a.raceStartPosition - a.realtimePosition));
+        for (int i = 0; i < Math.min(3, gainers.size()); i++) {
+            Car c = gainers.get(i);
+            s.add(row(i == 0 ? "Biggest gainers" : "",
+                    "#" + c.carNumber + " " + nameOf(c.carNumber) + " +"
+                    + (c.raceStartPosition - c.realtimePosition) + " (P" + c.raceStartPosition
+                    + " to P" + c.realtimePosition + ")"));
+        }
+        s.add(row());
+        // championship after the round.
+        List<ClassStandings> after = season.toStandings();
+        for (ClassStandings cls : after) {
+            s.add(row(cls.name + " championship after round " + round));
+            s.add(row("Pos", "Car no", "Driver", "Total", "Change"));
+            ClassStandings old = null;
+            for (ClassStandings b : before) {
+                if (b.name.equals(cls.name)) {
+                    old = b;
+                }
+            }
+            int pos = 1;
+            for (ChampionshipData.Driver d : cls.drivers) {
+                int oldPos = 0;
+                if (old != null) {
+                    for (int i = 0; i < old.drivers.size(); i++) {
+                        if (old.drivers.get(i).carNumber == d.carNumber) {
+                            oldPos = i + 1;
+                        }
+                    }
+                }
+                int change = oldPos == 0 ? 0 : oldPos - pos;
+                s.add(row(String.valueOf(pos), String.valueOf(d.carNumber), d.name,
+                        String.valueOf(d.points),
+                        change > 0 ? "+" + change : (change < 0 ? String.valueOf(change) : "")));
+                pos++;
+            }
+            s.add(row());
+        }
+        return s;
+    }
+
+    private String nameOf(int carNumber) {
+        SeasonWorkbook.Entry e = season.find(carNumber);
+        return e == null ? "" : e.name;
+    }
+
+    private static List<String> row(String... cells) {
+        List<String> l = new ArrayList<>();
+        for (String c : cells) {
+            l.add(c);
+        }
+        return l;
     }
 }

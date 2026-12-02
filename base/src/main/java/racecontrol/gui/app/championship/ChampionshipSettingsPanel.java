@@ -61,6 +61,21 @@ public class ChampionshipSettingsPanel
 
     private final LPLabel heading = new LPLabel("Championship:");
 
+    private final LPLabel seasonLabel = new LPLabel("Season file");
+    private final LPButton seasonLoadButton = new LPButton("Open");
+    private final LPButton seasonClearButton = new LPButton("X");
+    private final LPButton seasonNewButton = new LPButton("New season file");
+    private final LPButton seasonConvertButton = new LPButton("Convert old files");
+    private final LPLabel roundLabel = new LPLabel("Save race as round");
+    private final LPTextField roundField = new LPTextField();
+    private final LPButton saveRaceButton = new LPButton("Save race");
+    private final LPButton saveSeasonButton = new LPButton("Save season file");
+    private float seasonRowY;
+    private float roundRowY;
+    private String seasonMessage = "";
+    private int seasonMessageColor = COLOR_LIGHT_GRAY;
+    private final LPLabel oldFilesLabel = new LPLabel("Old separate files (if no season file):");
+
     private final LPLabel pointsLabel = new LPLabel("Points file");
     private final LPButton pointsLoadButton = new LPButton("Load");
     private final LPButton pointsClearButton = new LPButton("X");
@@ -92,6 +107,35 @@ public class ChampionshipSettingsPanel
         heading.setSize(WIDTH, LINE_HEIGHT);
         heading.setHAlign(CENTER);
         addComponent(heading);
+
+        addComponent(seasonLabel);
+        seasonLoadButton.setSize(70, LINE_HEIGHT);
+        seasonLoadButton.setAction(this::openSeasonFile);
+        addComponent(seasonLoadButton);
+        seasonClearButton.setSize(LINE_HEIGHT, LINE_HEIGHT);
+        seasonClearButton.setAction(() -> {
+            ext.clearSeasonFile();
+            seasonMessage = "";
+            invalidate();
+        });
+        addComponent(seasonClearButton);
+        seasonNewButton.setSize((WIDTH - 50) / 2f, LINE_HEIGHT);
+        seasonNewButton.setAction(this::newSeasonFile);
+        addComponent(seasonNewButton);
+        seasonConvertButton.setSize((WIDTH - 50) / 2f, LINE_HEIGHT);
+        seasonConvertButton.setAction(this::convertOldFiles);
+        addComponent(seasonConvertButton);
+        addComponent(roundLabel);
+        roundField.setSize(60, LINE_HEIGHT);
+        roundField.setValue(String.valueOf(ext.suggestedRound()));
+        addComponent(roundField);
+        saveRaceButton.setSize(110, LINE_HEIGHT);
+        saveRaceButton.setAction(this::saveRace);
+        addComponent(saveRaceButton);
+        saveSeasonButton.setSize(WIDTH - 40, LINE_HEIGHT);
+        saveSeasonButton.setAction(this::saveSeason);
+        addComponent(saveSeasonButton);
+        addComponent(oldFilesLabel);
 
         addComponent(pointsLabel);
         pointsLoadButton.setSize(70, LINE_HEIGHT);
@@ -150,7 +194,10 @@ public class ChampionshipSettingsPanel
     @Override
     public void onEvent(Event e) {
         if (e instanceof ChampionshipChangedEvent) {
-            RaceControlApplet.runLater(this::invalidate);
+            RaceControlApplet.runLater(() -> {
+                roundField.setValue(String.valueOf(ext.suggestedRound()));
+                invalidate();
+            });
         }
     }
 
@@ -174,7 +221,7 @@ public class ChampionshipSettingsPanel
     }
 
     public static float preferredHeight() {
-        return ROW * 16;
+        return ROW * 24.5f;
     }
 
     @Override
@@ -182,6 +229,26 @@ public class ChampionshipSettingsPanel
         float y = 0;
         heading.setPosition(0, y);
         y += ROW;
+        // season file
+        seasonRowY = y;
+        seasonLabel.setPosition(20, y);
+        seasonLoadButton.setPosition(WIDTH - 20 - LINE_HEIGHT - 75, y);
+        seasonClearButton.setPosition(WIDTH - 20 - LINE_HEIGHT, y);
+        y += ROW * 2; // second row is the status text.
+        seasonNewButton.setPosition(20, y);
+        seasonConvertButton.setPosition(30 + (WIDTH - 50) / 2f, y);
+        y += ROW * 1.2f;
+        roundRowY = y;
+        roundLabel.setPosition(20, y);
+        roundField.setPosition(WIDTH - 20 - 115 - 65, y);
+        saveRaceButton.setPosition(WIDTH - 20 - 110, y);
+        y += ROW;
+        saveSeasonButton.setPosition(20, y);
+        y += ROW * 1.1f;
+        // message after saving.
+        y += ROW * 1.2f;
+        oldFilesLabel.setPosition(20, y);
+        y += ROW * 1.2f;
         // points file
         pointsRowY = y;
         pointsLabel.setPosition(20, y);
@@ -228,12 +295,14 @@ public class ChampionshipSettingsPanel
         applet.textFont(LookAndFeel.fontRegular());
         applet.textAlign(LEFT, CENTER);
 
+        drawSeasonStatus(applet);
+
         // points file status
         PointsSystem ps = ext.getPointsSystem();
         String pointsStatus;
         int pointsColor;
         if (ps != null) {
-            pointsStatus = new File(ps.sourceFile).getName() + ": "
+            pointsStatus = (ext.hasSeason() ? "From the season file" : new File(ps.sourceFile).getName()) + ": "
                     + ps.positionPoints.size() + " places, FL "
                     + ps.fastestLapPoints + ", pole " + ps.polePoints
                     + ", OT " + ps.mostOvertakesPoints;
@@ -270,6 +339,30 @@ public class ChampionshipSettingsPanel
         }
     }
 
+    private void drawSeasonStatus(PApplet applet) {
+        String text;
+        int color;
+        var season = ext.getSeason();
+        if (season != null) {
+            text = new File(ext.getSeasonPath()).getName() + ": " + season.drivers.size()
+                    + " drivers, " + season.lastRound() + " of "
+                    + (season.totalRounds == 0 ? "?" : String.valueOf(season.totalRounds))
+                    + " rounds" + (ext.isSeasonDirty() ? " (NOT SAVED)" : "");
+            color = ext.isSeasonDirty() ? COLOR_RED : COLOR_GREEN;
+        } else if (!ext.getSeasonError().isEmpty()) {
+            text = ext.getSeasonError();
+            color = COLOR_RED;
+        } else {
+            text = "No season file open. Use New, Open or Convert.";
+            color = COLOR_LIGHT_GRAY;
+        }
+        drawStatus(applet, text, color, 20, seasonRowY + ROW, WIDTH - 40);
+        float msgY = roundRowY + ROW * 2.2f;
+        if (!seasonMessage.isEmpty()) {
+            drawStatus(applet, seasonMessage, seasonMessageColor, 20, msgY, WIDTH - 40);
+        }
+    }
+
     private void drawStatus(PApplet applet, String text, int color, float x, float y, float w) {
         applet.fill(color);
         String t = text;
@@ -283,6 +376,93 @@ public class ChampionshipSettingsPanel
     }
 
     // ----------------------------------------------------------- actions
+    private void chooseSeasonFile(boolean save, String title, Consumer<File> action) {
+        JFileChooser chooser = new JFileChooser(lastDirectory);
+        chooser.setDialogTitle(title);
+        chooser.setFileFilter(new FileNameExtensionFilter("Excel workbook (*.xlsx)", "xlsx"));
+        int result = save ? chooser.showSaveDialog(null) : chooser.showOpenDialog(null);
+        if (result == JFileChooser.APPROVE_OPTION) {
+            File file = chooser.getSelectedFile();
+            if (save && !file.getName().toLowerCase().endsWith(".xlsx")) {
+                file = new File(file.getParentFile(), file.getName() + ".xlsx");
+            }
+            if (save && file.exists() && javax.swing.JOptionPane.showConfirmDialog(null,
+                    file.getName() + " exists. Replace it?", "Season file",
+                    javax.swing.JOptionPane.YES_NO_OPTION) != javax.swing.JOptionPane.YES_OPTION) {
+                return;
+            }
+            lastDirectory = file.getParentFile();
+            action.accept(file);
+        }
+    }
+
+    private void setMessage(String error, String ok) {
+        if (error == null || error.isEmpty()) {
+            seasonMessage = ok;
+            seasonMessageColor = COLOR_GREEN;
+        } else {
+            seasonMessage = error;
+            seasonMessageColor = COLOR_RED;
+        }
+        invalidate();
+    }
+
+    private void openSeasonFile() {
+        chooseSeasonFile(false, "Open the season file", file -> {
+            String error = ext.setSeasonFile(file.getAbsolutePath());
+            setMessage(error, "");
+            showError(error);
+        });
+    }
+
+    private void newSeasonFile() {
+        chooseSeasonFile(true, "Create a new season file", file -> {
+            String error = ext.createTemplate(file);
+            setMessage(error, "Created " + file.getName() + ". Open it in Excel and fill in your drivers.");
+            showError(error);
+        });
+    }
+
+    private void convertOldFiles() {
+        chooseSeasonFile(true, "Save the converted season file", file -> {
+            String error = ext.convertToSeason(file);
+            setMessage(error, "Converted the old files into " + file.getName() + ".");
+            showError(error);
+        });
+    }
+
+    private void saveRace() {
+        int parsed = -1;
+        try {
+            parsed = Integer.parseInt(roundField.getValue().trim());
+        } catch (NumberFormatException ex) {
+            // handled below.
+        }
+        if (parsed < 1) {
+            setMessage("Type the round number first.", "");
+            return;
+        }
+        final int round = parsed;
+        var season = ext.getSeason();
+        if (season != null && season.lastRound() >= round
+                && season.results.stream().anyMatch(r -> r.round == round)
+                && javax.swing.JOptionPane.showConfirmDialog(null,
+                        "Round " + round + " already has results. Replace them with this race?",
+                        "Save race", javax.swing.JOptionPane.YES_NO_OPTION)
+                != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+        String error = ext.saveRace(round);
+        setMessage(error, "Saved round " + round + " with its summary.");
+        showError(error);
+    }
+
+    private void saveSeason() {
+        String error = ext.saveSeason();
+        setMessage(error, "Season file saved.");
+        showError(error);
+    }
+
     private void loadPointsFile() {
         chooseFile("Select the points file", file -> {
             String error = ext.setPointsFile(file.getAbsolutePath());

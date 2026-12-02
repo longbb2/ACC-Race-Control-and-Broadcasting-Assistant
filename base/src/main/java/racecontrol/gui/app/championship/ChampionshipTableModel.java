@@ -38,6 +38,10 @@ public class ChampionshipTableModel
         rows = projection == null ? new ArrayList<>() : projection.standings;
     }
 
+    public DriverProjection getRow(int index) {
+        return index >= 0 && index < rows.size() ? rows.get(index) : null;
+    }
+
     @Override
     public int getRowCount() {
         return rows.size();
@@ -104,7 +108,12 @@ public class ChampionshipTableModel
             .setMinWidth(LINE_HEIGHT * 2)
             .setMaxWidth(LINE_HEIGHT * 2)
             .setPriority(600)
-            .setCellRenderer(this::gapRenderer)
+            .setCellRenderer(this::gapRenderer),
+            new LPTableColumn("Notes")
+            .setMinWidth(LINE_HEIGHT * 6)
+            .setGrowthRate(4)
+            .setPriority(-20)
+            .setCellRenderer((a, c) -> text(a, c, row(c).driver.notes, LEFT, false))
         };
     }
 

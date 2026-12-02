@@ -49,6 +49,37 @@ public class ChampionshipColumns {
      * Columns appended to the live timing race table.
      */
     public static LPTableColumn[] liveTimingColumns() {
+        LPTableColumn[] base = baseLiveTimingColumns();
+        if (!ChampionshipExtension.getInstance().hasSeason()) {
+            return base;
+        }
+        LPTableColumn[] all = new LPTableColumn[base.length + 1];
+        System.arraycopy(base, 0, all, 0, base.length);
+        all[base.length] = new LPTableColumn("Notes")
+                .setMinWidth(LINE_HEIGHT * 8)
+                .setGrowthRate(3)
+                .setPriority(1)
+                .setCellRenderer(ChampionshipColumns::notesRenderer);
+        return all;
+    }
+
+    private static void notesRenderer(PApplet applet, LPTable.RenderContext context) {
+        Car car = (Car) context.object;
+        String text = ChampionshipExtension.getInstance().getNotes(car.carNumber);
+        applet.fill(COLOR_LIGHT_GRAY);
+        applet.textAlign(LEFT, CENTER);
+        applet.textFont(LookAndFeel.fontRegular());
+        String t = text;
+        if (applet.textWidth(t) > context.width - 20) {
+            while (t.length() > 1 && applet.textWidth(t + "...") > context.width - 20) {
+                t = t.substring(0, t.length() - 1);
+            }
+            t = t + "...";
+        }
+        applet.text(t, 10, context.height / 2f);
+    }
+
+    private static LPTableColumn[] baseLiveTimingColumns() {
         return new LPTableColumn[]{
             new LPTableColumn("Class")
             .setMinWidth(LINE_HEIGHT * 2.5f)
@@ -91,10 +122,9 @@ public class ChampionshipColumns {
     }
 
     public static int classColor(String className) {
-        var slots = ChampionshipExtension.getInstance().getSlots();
-        for (int i = 0; i < slots.size(); i++) {
-            if (slots.get(i).standings != null
-                    && slots.get(i).standings.name.equals(className)) {
+        var classes = ChampionshipExtension.getInstance().getLoadedClasses();
+        for (int i = 0; i < classes.size(); i++) {
+            if (classes.get(i).name.equals(className)) {
                 return CLASS_COLORS[i % CLASS_COLORS.length];
             }
         }
