@@ -170,7 +170,7 @@ public class LPTable
             applet.line(scrollbar.width / 2, headerOffset, scrollbar.width / 2, getHeight());
             applet.noStroke();
 
-            applet.fill(LookAndFeel.COLOR_RED);
+            applet.fill(LookAndFeel.COLOR_ACCENT);
             if (scrollbar.isMouseOver || scrollbar.isDragged) {
                 applet.fill(LookAndFeel.COLOR_WHITE);
             }

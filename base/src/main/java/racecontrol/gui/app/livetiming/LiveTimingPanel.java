@@ -15,6 +15,7 @@ import racecontrol.gui.lpui.LPCollapsablePanel;
 import racecontrol.gui.lpui.LPComponent;
 import racecontrol.gui.lpui.LPContainer;
 import racecontrol.gui.lpui.LPLabel;
+import racecontrol.gui.app.livetiming.broadcastcontrol.LPButtonCustom;
 import racecontrol.persistance.PersistantConfig;
 import static racecontrol.persistance.PersistantConfigKeys.BROADCASTING_CONTROLS_COLLAPSED;
 
@@ -34,6 +35,11 @@ public class LiveTimingPanel
     protected final LPPaginatorButton viewRightButton = new LPPaginatorButton(false);
     protected final LPCheckBox relativeCheckBox = new LPCheckBox();
     private final LPLabel relativeLabel = new LPLabel("Relative");
+    /**
+     * Order selector: net race order or physical on track order.
+     */
+    protected final LPButtonCustom netOrderButton = new LPButtonCustom("Net order");
+    protected final LPButtonCustom trackOrderButton = new LPButtonCustom("Track order");
     /**
      * Collapsable panel that holds the broadcasting controls.
      */
@@ -68,6 +74,8 @@ public class LiveTimingPanel
 
         addComponent(relativeCheckBox);
         addComponent(relativeLabel);
+        addComponent(netOrderButton);
+        addComponent(trackOrderButton);
 
         collapsablePanel.setAction(() -> {
             PersistantConfig.put(BROADCASTING_CONTROLS_COLLAPSED, collapsablePanel.isCollapsed());
@@ -90,6 +98,10 @@ public class LiveTimingPanel
     public void onResize(float w, float h) {
         relativeCheckBox.setPosition(TEXT_SIZE, TEXT_SIZE / 2f);
         relativeLabel.setPosition(TEXT_SIZE * 2.5f, 0);
+        netOrderButton.setPosition(TEXT_SIZE * 2.5f + 100, 0);
+        netOrderButton.setSize(100, LINE_HEIGHT);
+        trackOrderButton.setPosition(TEXT_SIZE * 2.5f + 205, 0);
+        trackOrderButton.setSize(110, LINE_HEIGHT);
 
         // live timing view selection.
         viewLabel.setPosition((w - viewLabel.getWidth()) / 2f, 0);
@@ -105,6 +117,15 @@ public class LiveTimingPanel
         collapsablePanel.setSize(w, LINE_HEIGHT * 7.5f);
 
         updateComponents();
+    }
+
+    /**
+     * Highlights the selected order. The selected button is the disabled one.
+     */
+    public void setOrderSelection(boolean trackOrder) {
+        netOrderButton.setEnabled(trackOrder);
+        trackOrderButton.setEnabled(!trackOrder);
+        invalidate();
     }
 
     private void updateComponents() {

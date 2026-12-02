@@ -21,6 +21,20 @@ public class LookAndFeel {
      */
     private static final Logger LOG = Logger.getLogger(LookAndFeel.class.getName());
 
+    /**
+     * Brand accent colour (rgb 224, 227, 32) used for selected and hovered
+     * interface elements.
+     */
+    public static final int COLOR_ACCENT = 0xffe0e320;
+    /**
+     * Dark variant of the accent colour for backgrounds that keep white text.
+     */
+    public static final int COLOR_ACCENT_DARK = 0xff74760f;
+    public static final int COLOR_ACCENT_DARKER = 0xff4d4e0c;
+    /**
+     * Text colour used on top of the accent colour.
+     */
+    public static final int COLOR_ACCENT_TEXT = 0xff1a1a1a;
     public static final int COLOR_RED = 0xffe00000;
     public static final int COLOR_DARK_RED = 0xffb10808;
     public static final int COLOR_GREEN = 0xff00aa59;

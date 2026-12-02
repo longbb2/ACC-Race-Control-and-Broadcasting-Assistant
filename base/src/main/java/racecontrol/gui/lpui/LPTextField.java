@@ -85,9 +85,9 @@ public class LPTextField
     public void draw(PApplet applet) {
         if (isEnabled()) {
             if (isFocused()) {
-                applet.fill(COLOR_RED);
+                applet.fill(LookAndFeel.COLOR_ACCENT_DARK);
             } else if (isMouseOver()) {
-                applet.fill(COLOR_DARK_RED);
+                applet.fill(LookAndFeel.COLOR_ACCENT_DARKER);
             } else {
                 applet.fill(COLOR_GRAY);
             }

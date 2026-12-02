@@ -104,11 +104,11 @@ public class Menu
         boolean isMouseOver = item == mouseOverMenuItem;
         boolean isSelected = item == selectedMenuItem;
         if (isMouseOver) {
-            applet.fill(COLOR_DARK_RED);
+            applet.fill(LookAndFeel.COLOR_ACCENT_DARKER);
             applet.rect(0, height, getWidth(), itemSize);
         }
         if (isSelected) {
-            applet.fill(COLOR_RED);
+            applet.fill(LookAndFeel.COLOR_ACCENT);
             applet.rect(0, height, itemSize * 0.1f, itemSize);
         }
 

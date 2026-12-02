@@ -73,12 +73,9 @@ public class Main {
         SplashScreen splash = SplashScreen.getSplashScreen();
         if (splash != null) {
             Graphics2D g = splash.createGraphics();
-            g.setComposite(AlphaComposite.Clear);
-            g.fillRect(120, 140, 200, 40);
-            g.setPaintMode();
             g.setColor(Color.WHITE);
-            g.drawString("Created by Leonard Schüngel", 10, 330);
-            g.drawString("Version: " + Version.VERSION, 500, 330);
+            g.drawString("Based on ACC Race Control by Leonard Sch\u00fcngel (MIT license)", 10, 326);
+            g.drawString("Version: " + Version.VERSION, 520, 326);
             splash.update();
         }
     }

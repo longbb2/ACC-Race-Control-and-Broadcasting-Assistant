@@ -5,6 +5,7 @@
  */
 package racecontrol.gui.lpui;
 
+import racecontrol.gui.LookAndFeel;
 import static racecontrol.gui.LookAndFeel.COLOR_DARK_GRAY;
 import static racecontrol.gui.LookAndFeel.COLOR_RED;
 import static racecontrol.gui.LookAndFeel.COLOR_WHITE;
@@ -60,7 +61,7 @@ public class LPCheckBox
         applet.rect(0, 0, TEXT_SIZE, TEXT_SIZE);
 
         if (selected) {
-            applet.fill(COLOR_RED);
+            applet.fill(LookAndFeel.COLOR_ACCENT);
         } else {
             applet.fill(COLOR_DARK_GRAY);
 

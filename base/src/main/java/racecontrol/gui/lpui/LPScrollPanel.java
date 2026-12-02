@@ -5,6 +5,7 @@
  */
 package racecontrol.gui.lpui;
 
+import racecontrol.gui.LookAndFeel;
 import java.util.logging.Logger;
 import processing.core.PApplet;
 import static processing.core.PConstants.LEFT;
@@ -94,7 +95,7 @@ public class LPScrollPanel
                 scrollbarSide + scrollbarWidth / 2, getHeight());
         applet.noStroke();
 
-        applet.fill(COLOR_RED);
+        applet.fill(LookAndFeel.COLOR_ACCENT);
         if (mouseOverScrollbar || mouseDragged) {
             applet.fill(COLOR_WHITE);
         }

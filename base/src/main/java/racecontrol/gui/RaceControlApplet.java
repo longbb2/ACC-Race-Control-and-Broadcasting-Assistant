@@ -77,7 +77,7 @@ public class RaceControlApplet extends CustomPApplet {
 
         LookAndFeel.init(this);
         surface.setResizable(true);
-        surface.setTitle("ACC Race Control");
+        surface.setTitle("ACC Race Control and Broadcasting Assistant");
         PImage i = loadResourceAsPImage("/images/Logo.png");
         if (i != null) {
             surface.setIcon(i);

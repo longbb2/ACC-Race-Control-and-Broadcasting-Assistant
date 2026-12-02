@@ -21,6 +21,7 @@ import racecontrol.gui.app.PageController;
 import racecontrol.gui.app.PanelWindowApplet;
 import racecontrol.gui.app.livetiming.broadcastcontrol.BroadcastingController;
 import racecontrol.gui.app.livetiming.timing.LiveTimingTableController;
+import racecontrol.gui.app.livetiming.timing.TrackOrder;
 import racecontrol.gui.lpui.LPContainer;
 
 /**
@@ -59,6 +60,9 @@ public class LiveTimingController
         panel.viewLeftButton.setAction(this::cycleTableModelsLeft);
         panel.viewRightButton.setAction(this::cycleTableModelsRight);
         panel.relativeCheckBox.setChangeAction(this::toggleUseRelatives);
+        panel.netOrderButton.setAction(() -> setTrackOrder(false));
+        panel.trackOrderButton.setAction(() -> setTrackOrder(true));
+        panel.setOrderSelection(TrackOrder.isTrackOrder());
 
         updateViewLabel();
     }
@@ -126,6 +130,12 @@ public class LiveTimingController
         panel.viewLabel.setText("View " + liveTimingTableController.getTableModelName());
         panel.onResize(panel.getWidth(), panel.getHeight());
         panel.invalidate();
+    }
+
+    private void setTrackOrder(boolean state) {
+        TrackOrder.setTrackOrder(state);
+        panel.setOrderSelection(state);
+        liveTimingTableController.refreshOrder();
     }
 
     private void toggleUseRelatives(boolean state) {

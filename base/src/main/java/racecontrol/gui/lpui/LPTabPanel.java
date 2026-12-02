@@ -90,7 +90,7 @@ public class LPTabPanel extends LPContainer {
                     applet.rect(i * tabSize, 0, tabSize, lineHeight);
                 }
                 if (i == mouseOverTab) {
-                    applet.fill(COLOR_RED);
+                    applet.fill(LookAndFeel.COLOR_ACCENT_DARK);
                     applet.rect(i * tabSize, 0, tabSize, lineHeight);
                 }
                 applet.fill(255);

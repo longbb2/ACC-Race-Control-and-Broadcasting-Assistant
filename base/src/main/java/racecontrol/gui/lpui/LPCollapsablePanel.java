@@ -83,7 +83,7 @@ public class LPCollapsablePanel
         applet.rect(0, 0, getWidth(), LINE_HEIGHT);
 
         if (mouseOverCollapseButton) {
-            applet.fill(COLOR_RED);
+            applet.fill(LookAndFeel.COLOR_ACCENT);
             applet.rect(COLLAPSE_BOX_X, COLLAPSE_BOX_Y, COLLAPSE_BOX_SIZE, COLLAPSE_BOX_SIZE);
         }
 

@@ -1,3 +1,17 @@
+# v2.0.0 - ACC Race Control and Broadcasting Assistant
+
+The app is now called ACC Race Control and Broadcasting Assistant and is
+aimed at commentators. Based on ACC Race Control by Leonard Schüngel.
+
+Changes:
+* New name, yellow colour scheme and splash screen.
+* Net order / Track order selector at the top of Live Timing. Track order lists cars as they are on track, marks lapped cars (-1L) and shows the gap to the car physically ahead.
+* Championship projection: shows the points every driver would get if the race
+  finished now, projected totals and championship positions, in the live
+  timing and on a Championship page. Standings and points are imported from
+  .xlsx or .csv files.
+* Vietnamese and other accented characters are displayed correctly.
+
 # v1.5.8
 
 Changes:

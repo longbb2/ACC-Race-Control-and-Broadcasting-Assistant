@@ -157,6 +157,14 @@ public class LiveTimingTableController
         updateTableModel();
     }
 
+    /**
+     * Rebuilds the columns and the row order after the order mode changed.
+     */
+    public void refreshOrder() {
+        table.setTableModel(model);
+        updateTableModel();
+    }
+
     public String getTableModelName() {
         return model.getName();
     }

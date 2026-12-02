@@ -53,7 +53,7 @@ public class LPButton
     public void draw(PApplet applet) {
         if (isEnabled()) {
             if (isMouseOver()) {
-                applet.fill(COLOR_RED);
+                applet.fill(LookAndFeel.COLOR_ACCENT);
             } else {
                 applet.fill(backgroundColor);
             }
@@ -65,7 +65,7 @@ public class LPButton
         applet.rect(0, 2, getWidth(), getHeight() - 4);
 
         if (isEnabled()) {
-            applet.fill(LookAndFeel.COLOR_WHITE);
+            applet.fill(isMouseOver() ? LookAndFeel.COLOR_ACCENT_TEXT : LookAndFeel.COLOR_WHITE);
         } else {
             applet.fill(LookAndFeel.COLOR_GRAY);
         }

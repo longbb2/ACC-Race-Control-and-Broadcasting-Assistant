@@ -5,6 +5,7 @@
  */
 package racecontrol.gui.app.livetiming;
 
+import racecontrol.gui.LookAndFeel;
 import processing.core.PApplet;
 import static racecontrol.gui.LookAndFeel.COLOR_DARK_GRAY;
 import static racecontrol.gui.LookAndFeel.COLOR_RED;
@@ -27,7 +28,7 @@ public class LPPaginatorButton extends LPButton {
     @Override
     public void draw(PApplet applet) {
         if (isMouseOver()) {
-            applet.fill(COLOR_RED);
+            applet.fill(LookAndFeel.COLOR_ACCENT_DARK);
         } else {
             applet.fill(COLOR_DARK_GRAY);
         }

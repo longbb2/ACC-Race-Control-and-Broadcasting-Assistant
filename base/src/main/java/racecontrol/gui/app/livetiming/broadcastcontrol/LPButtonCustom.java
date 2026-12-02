@@ -30,18 +30,19 @@ public class LPButtonCustom
     public void draw(PApplet applet) {
         if (isEnabled()) {
             if (isMouseOver()) {
-                applet.fill(COLOR_RED);
+                applet.fill(LookAndFeel.COLOR_ACCENT_DARK);
             } else {
                 applet.fill(COLOR_GRAY);
             }
         } else {
-            applet.fill(COLOR_RED);
+            // a disabled custom button is the currently selected one.
+            applet.fill(LookAndFeel.COLOR_ACCENT);
         }
 
         applet.noStroke();
         applet.rect(0, 2, getWidth(), getHeight() - 4);
         
-        applet.fill(LookAndFeel.COLOR_WHITE);
+        applet.fill(isEnabled() ? LookAndFeel.COLOR_WHITE : LookAndFeel.COLOR_ACCENT_TEXT);
         applet.textAlign(CENTER, CENTER);
         applet.textFont(LookAndFeel.fontRegular());
         applet.text(text, getWidth() / 2f, getHeight() / 2f);
