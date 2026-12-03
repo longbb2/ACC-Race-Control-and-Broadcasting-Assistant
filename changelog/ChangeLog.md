@@ -4,7 +4,7 @@ The app is now called ACC Race Control and Broadcasting Assistant and is
 aimed at commentators. Based on ACC Race Control by Leonard Schüngel.
 
 Changes:
-* New name, yellow colour scheme and splash screen.
+* New name, yellow colour scheme, logo and splash screen (same stopwatch and bold italic style as the original logo). The logo files and the script that makes them are in docs/logo and tools/make_logo.py (title font Anton, SIL OFL).
 * Net order / Track order selector at the top of Live Timing. Track order lists cars as they are on track, marks lapped cars (-1L) and shows the gap to the car physically ahead.
 * Catch predictor: Pace (average of the last 3 clean laps), Trend (seconds per
   lap gained or lost on the car ahead) and Catch (lap on which the car gets
