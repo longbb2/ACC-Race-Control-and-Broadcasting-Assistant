@@ -45,6 +45,12 @@ public class ChampionshipPanel
     private String selectedClass = "";
     private final LPButton summaryButton = new LPButton("Race summary");
     private boolean showSummary = false;
+    private final LPButton contextButton = new LPButton("Talking points");
+    private boolean showContext = false;
+
+    private boolean textView() {
+        return showSummary || showContext;
+    }
     private final LPLabel notesLabel = new LPLabel("");
     private final LPTextField notesField = new LPTextField();
     private final LPButton notesButton = new LPButton("Save note");
@@ -59,6 +65,8 @@ public class ChampionshipPanel
         addComponent(table);
         summaryButton.setAction(this::toggleSummary);
         addComponent(summaryButton);
+        contextButton.setAction(this::toggleContext);
+        addComponent(contextButton);
         addComponent(notesLabel);
         addComponent(notesField);
         notesButton.setAction(this::saveNote);
@@ -100,10 +108,15 @@ public class ChampionshipPanel
             applet.text(bonus, x, LINE_HEIGHT / 2f);
         }
 
-        if (showSummary) {
-            drawSummary(applet);
+        if (textView()) {
+            LPButton active = showSummary ? summaryButton : contextButton;
+            if (showSummary) {
+                drawSummary(applet);
+            } else {
+                drawContext(applet);
+            }
             applet.fill(COLOR_ACCENT);
-            applet.rect(summaryButton.getPosX(), LINE_HEIGHT - 4, summaryButton.getWidth(), 4);
+            applet.rect(active.getPosX(), LINE_HEIGHT - 4, active.getWidth(), 4);
             return;
         }
         // underline for the selected class.
@@ -119,11 +132,11 @@ public class ChampionshipPanel
     @Override
     public void onResize(float w, float h) {
         layoutButtons();
-        boolean notes = ChampionshipExtension.getInstance().hasSeason() && !showSummary;
+        boolean notes = ChampionshipExtension.getInstance().hasSeason() && !textView();
         float notesH = notes ? NOTES_HEIGHT : 0;
         table.setPosition(10, LINE_HEIGHT + 5);
         table.setSize(w - 20, h - LINE_HEIGHT - 15 - notesH);
-        table.setVisible(!showSummary);
+        table.setVisible(!textView());
         notesLabel.setVisible(notes);
         notesField.setVisible(notes);
         notesButton.setVisible(notes);
@@ -139,10 +152,21 @@ public class ChampionshipPanel
         notesStatus.setSize(w / 2f - 10, LINE_HEIGHT);
         notesStatus.setHAlign(RIGHT);
         summaryButton.setVisible(ChampionshipExtension.getInstance().hasSeason());
+        contextButton.setVisible(ChampionshipExtension.getInstance().hasSeason());
+    }
+
+    private void toggleContext() {
+        showContext = !showContext;
+        showSummary = false;
+        summaryScroll = 0;
+        onResize(getWidth(), getHeight());
+        refresh();
     }
 
     private void toggleSummary() {
         showSummary = !showSummary;
+        showContext = false;
+        summaryScroll = 0;
         onResize(getWidth(), getHeight());
         refresh();
     }
@@ -174,10 +198,83 @@ public class ChampionshipPanel
 
     @Override
     public void onMouseScroll(int scrollDir) {
-        if (showSummary) {
+        if (textView()) {
             summaryScroll = Math.max(0, summaryScroll + scrollDir * LINE_HEIGHT * 3);
             invalidate();
         }
+    }
+
+    /**
+     * Draws the talking points grouped by class. Long lines wrap.
+     */
+    private void drawContext(PApplet applet) {
+        var statements = ChampionshipExtension.getInstance().getContext();
+        applet.textAlign(LEFT, CENTER);
+        if (statements.isEmpty()) {
+            applet.fill(COLOR_LIGHT_GRAY);
+            applet.textFont(LookAndFeel.fontRegular());
+            applet.text("Talking points appear during a race, when a season file is loaded.",
+                    20, LINE_HEIGHT * 2);
+            return;
+        }
+        float maxWidth = getWidth() - 70;
+        // lay out first to know the total height.
+        List<Object[]> lines = new ArrayList<>(); // {text, color, isHeader}
+        String lastClass = null;
+        for (var s : statements) {
+            if (!s.className.equals(lastClass)) {
+                lastClass = s.className;
+                lines.add(new Object[]{s.className, COLOR_ACCENT, true});
+            }
+            int color;
+            switch (s.kind) {
+                case CLINCH:
+                    color = LookAndFeel.COLOR_ORANGE;
+                    break;
+                case FORM:
+                    color = COLOR_LIGHT_GRAY;
+                    break;
+                default:
+                    color = COLOR_WHITE;
+            }
+            applet.textFont(LookAndFeel.fontRegular());
+            for (String part : wrap(applet, s.text, maxWidth)) {
+                lines.add(new Object[]{part, color, false});
+            }
+        }
+        float lineH = LINE_HEIGHT * 0.85f;
+        float total = lines.size() * lineH;
+        float maxScroll = Math.max(0, total + LINE_HEIGHT * 2.6f - getHeight());
+        summaryScroll = Math.min(summaryScroll, maxScroll);
+        float y = LINE_HEIGHT * 1.7f - summaryScroll;
+        for (Object[] line : lines) {
+            boolean header = (Boolean) line[2];
+            if (y > LINE_HEIGHT * 1.2f && y < getHeight() - LINE_HEIGHT * 0.4f) {
+                applet.textFont(header ? LookAndFeel.fontMedium() : LookAndFeel.fontRegular());
+                applet.fill((Integer) line[1]);
+                applet.text((String) line[0], header ? 20 : 40, y);
+            }
+            y += header ? lineH * 1.2f : lineH;
+        }
+    }
+
+    private static List<String> wrap(PApplet applet, String text, float width) {
+        List<String> out = new ArrayList<>();
+        String[] words = text.split(" ");
+        StringBuilder cur = new StringBuilder();
+        for (String w : words) {
+            String candidate = cur.length() == 0 ? w : cur + " " + w;
+            if (applet.textWidth(candidate) > width && cur.length() > 0) {
+                out.add(cur.toString());
+                cur = new StringBuilder("  " + w);
+            } else {
+                cur = new StringBuilder(candidate);
+            }
+        }
+        if (cur.length() > 0) {
+            out.add(cur.toString());
+        }
+        return out;
     }
 
     private void drawSummary(PApplet applet) {
@@ -224,6 +321,8 @@ public class ChampionshipPanel
         }
         summaryButton.setPosition(x + 20, 0);
         summaryButton.setSize(140, LINE_HEIGHT);
+        contextButton.setPosition(x + 170, 0);
+        contextButton.setSize(150, LINE_HEIGHT);
     }
 
     /**
@@ -252,8 +351,9 @@ public class ChampionshipPanel
 
     private void selectClass(String name) {
         selectedClass = name;
-        if (showSummary) {
+        if (textView()) {
             showSummary = false;
+            showContext = false;
             onResize(getWidth(), getHeight());
         }
         refresh();
@@ -284,9 +384,11 @@ public class ChampionshipPanel
             }
         }
         summaryButton.setBackgroundColor(showSummary ? COLOR_GRAY : COLOR_DARK_GRAY);
+        contextButton.setBackgroundColor(showContext ? COLOR_GRAY : COLOR_DARK_GRAY);
+        contextButton.setVisible(ChampionshipExtension.getInstance().hasSeason());
         summaryButton.setVisible(ChampionshipExtension.getInstance().hasSeason());
         for (int i = 0; i < classButtons.size(); i++) {
-            boolean active = classNames.get(i).equals(selectedClass) && !showSummary;
+            boolean active = classNames.get(i).equals(selectedClass) && !textView();
             classButtons.get(i).setBackgroundColor(active ? COLOR_GRAY : COLOR_DARK_GRAY);
         }
         model.setClass(selected);

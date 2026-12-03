@@ -403,6 +403,27 @@ public class ChampionshipExtension
     }
 
     /**
+     * Talking points for the race that is running: what drivers need to
+     * finish, clinch alerts and season form. Empty outside a race.
+     */
+    public synchronized List<ChampionshipContext.Statement> getContext() {
+        if (season == null || result.classes.isEmpty()
+                || getWritableModel().currentSessionId.getType() != RACE) {
+            return new ArrayList<>();
+        }
+        int thisRound = suggestedRound();
+        List<ResultRow> baseline = new ArrayList<>();
+        for (ResultRow r : season.results) {
+            if (r.round != thisRound) {
+                baseline.add(r);
+            }
+        }
+        int roundsAfter = season.totalRounds > 0
+                ? Math.max(0, season.totalRounds - thisRound) : -1;
+        return ChampionshipContext.compute(result, pointsSystem, baseline, roundsAfter);
+    }
+
+    /**
      * Notes kept for a car number, empty if there are none.
      */
     public synchronized String getNotes(int carNumber) {

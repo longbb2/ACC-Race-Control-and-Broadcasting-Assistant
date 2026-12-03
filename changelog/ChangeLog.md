@@ -24,6 +24,11 @@ Changes:
   page and (when there is room) in Live Timing.
 * Race summary tab on the Championship page: results, fastest lap, biggest
   gainers and the championship after the round.
+* Talking points tab on the Championship page (needs a season file): what
+  each driver must finish to keep or take a championship place ("#9 Phan Thien
+  Nam needs P3 or better to stay ahead of #18 Vu Quoc Huy"), alerts when a
+  title would be decided or is out of reach, and season form (podium streaks,
+  first win, best result of the season). Always with car number and driver name.
 * Championship projection: shows the points every driver would get if the race
   finished now, projected totals and championship positions, in the live
   timing and on a Championship page. Standings and points are imported from
