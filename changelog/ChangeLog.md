@@ -1,39 +1,104 @@
 # v2.0.0 - ACC Race Control and Broadcasting Assistant
 
 The app is now called ACC Race Control and Broadcasting Assistant and is
-aimed at commentators. Based on ACC Race Control by Leonard Schüngel.
+aimed at commentators. It is based on ACC Race Control by Leonard Schüngel
+(MIT licence).
 
-Changes:
-* New name, yellow colour scheme, logo and splash screen (same stopwatch and bold italic style as the original logo). The logo files and the script that makes them are in docs/logo and tools/make_logo.py (title font Anton, SIL OFL).
-* Net order / Track order selector at the top of Live Timing. Track order lists cars as they are on track, marks lapped cars (-1L) and shows the gap to the car physically ahead.
-* Catch predictor: Pace (average of the last 3 clean laps), Trend (seconds per
-  lap gained or lost on the car ahead) and Catch (lap on which the car gets
-  within the striking distance, "in range", or "no catch" before the finish)
-  columns in the race table. Only shown when the trend is steady. The striking
-  distance (default 1.0 s) and the columns can be set in Settings > Race analysis.
-* Race Feed page: running list of on track overtakes with car number and driver
-  name. Position changes from pit stops are left out.
-* Season file: one Excel workbook (Season, Points, Drivers, Results, Standings
-  and a summary sheet per round) replaces the separate points and standings
-  files. Open it before a race; after the flag press Save race to add the race
-  as a new round, with a summary sheet. Totals are calculated from the Results
-  sheet and Adjustment column. "New season file" writes a template and
-  "Convert old files" turns the files you use now into a season file.
-* Driver notes: click a driver on the Championship page, type a note and press
-  Save note. Notes are kept in the Drivers sheet and shown on the Championship
-  page and (when there is room) in Live Timing.
-* Race summary tab on the Championship page: results, fastest lap, biggest
-  gainers and the championship after the round.
-* Talking points tab on the Championship page (needs a season file): what
-  each driver must finish to keep or take a championship place ("#9 Phan Thien
-  Nam needs P3 or better to stay ahead of #18 Vu Quoc Huy"), alerts when a
-  title would be decided or is out of reach, and season form (podium streaks,
-  first win, best result of the season). Always with car number and driver name.
-* Championship projection: shows the points every driver would get if the race
-  finished now, projected totals and championship positions, in the live
-  timing and on a Championship page. Standings and points are imported from
-  .xlsx or .csv files.
-* Vietnamese and other accented characters are displayed correctly.
+## Look and feel
+* New name, yellow colour scheme (#E0E320), logo, window icon and splash
+  screen. The logo keeps the style of the original: stopwatch, small line and
+  bold italic title. The logo files are in docs/logo and the script that makes
+  them is tools/make_logo.py (title font Anton, SIL OFL).
+* Vietnamese and other accented characters (driver names, notes) are displayed
+  correctly everywhere in the app.
+
+## Live Timing
+* **Net order / Track order selector** at the top of Live Timing. The choice is
+  remembered between sessions.
+  * Net order is the race order as before.
+  * Track order lists the cars in the order they are physically on the track.
+    Lapped cars are marked (-1L, -2L ...) in a "Down" column, and the new
+    "Gap ahead" column shows the gap to the car physically in front, which is
+    the car a driver is really fighting, even when it is a lap ahead.
+* **Catch predictor** columns in the race table:
+  * Pace: average of the last 3 clean laps (pit laps and slow laps are ignored).
+  * Trend: seconds per lap gained or lost on the car ahead.
+  * Catch: the lap on which the car gets within the striking distance of the
+    car ahead, "in range" if it already is, or "no catch" if it will not
+    happen before the finish. Only shown when the trend is steady, so it does
+    not jump around.
+  * Settings > Race analysis lets you turn the columns on or off and set the
+    striking distance (default 1.0 s).
+  * Columns are dropped from the right when the window is narrow, so the gap
+    columns always stay visible.
+* **Notes column**: driver notes from the season file are shown in Live Timing
+  when there is room.
+
+## Race Feed
+* New Race Feed page: a running list of on track overtakes, always with car
+  number and driver name. Position changes caused by pit stops are left out so
+  only real passes are shown.
+
+## Championship projection
+* Shows the points every driver would get if the race finished right now,
+  the projected championship total and the projected championship position.
+  It is shown in the Live Timing table and on the Championship page and updates
+  every time the order changes.
+* Works for several classes at once (for example Pro, Amateur and Junior).
+  Drivers are matched to their class by car number. Points are given by class
+  position, not overall position.
+* Points table (positions and points) and class standings are imported from
+  .xlsx or .csv files. Each class can be loaded, cleared and reloaded on its
+  own.
+* Optional bonus points that can be switched on or off: fastest lap (overall),
+  pole position (per class, with a "Pole override #" field when the pole is not
+  detected correctly) and most places gained (overall).
+* Ties in the projected standings are broken by count back (most wins, then
+  second places and so on) using the results of the season.
+* Saving a race during the same session does not count it twice in the
+  projection.
+
+## Season file
+* One Excel workbook replaces the separate points and standings files. Its
+  sheets are Season, Points, Drivers, Results, Standings, one summary sheet per
+  round ("Round 1", "Round 2" ...) and a Read me sheet.
+* Open it before the race (Championship settings > Season file > Open). The
+  projection uses it for the standings, the points system and the results of
+  the earlier rounds.
+* After the flag, enter the round number and press **Save race**. The result
+  of the race is added to the Results sheet as a new round together with a
+  summary sheet, and the standings are recalculated. **Save season file**
+  writes the workbook again without adding a race. The totals are calculated
+  from the Results sheet and the Adjustment column, so penalties and
+  corrections made by hand in Excel are included.
+* **New season file** writes an empty template and **Convert old files** turns
+  the points and standings files you use now into a season file.
+* The old separate files still work if no season file is loaded.
+
+## Prep and wrap-up for commentators
+* **Driver notes**: click a driver on the Championship page, type a note and
+  press Save note. Notes are kept in the Drivers sheet of the season file.
+* **Race summary tab** on the Championship page: the result by class, fastest
+  lap, biggest gainers, and the championship standings after the
+  round. The same summary is written to the round sheet when you save the
+  race.
+
+## Championship talking points
+* New "Talking points" tab on the Championship page (needs a season file) that
+  gives the commentator something to say, always with car number and driver
+  name:
+  * What each driver needs to finish to keep or take a championship place
+    ("#9 Phan Thien Nam needs P3 or better to stay ahead of #18 Vu Quoc
+    Huy"). These statements follow the live order, so they change during the
+    race.
+  * What-if and clinch alerts: when a title could be decided in this race, or
+    is mathematically out of reach.
+  * Season form: podium streaks (consecutive rounds up to the latest), first
+    win of the season, best result of the season. Only informative lines are
+    shown to keep the list short.
+
+## Not in this version yet
+* Pit stop tracker (pit stop times, rejoin prediction, learned pit loss).
 
 # v1.5.8
 
